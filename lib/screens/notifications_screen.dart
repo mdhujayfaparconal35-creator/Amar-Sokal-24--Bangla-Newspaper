@@ -70,10 +70,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 const SizedBox(width: 12),
                 const Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('নতুন খবর ও ভিডিওর নোটিফিকেশন',
+                    Text('খবর, ফটো কার্ড, ভিডিও ও রিলসের নোটিফিকেশন',
                         style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800, height: 1.3)),
                     SizedBox(height: 2),
-                    Text('নতুন নিউজ বা ভিডিও এলেই জানিয়ে দেবে', style: TextStyle(color: Colors.white70, fontSize: 13)),
+                    Text('অ্যাপ না খুললেও নতুন কিছু এলেই জানিয়ে দেবে', style: TextStyle(color: Colors.white70, fontSize: 13)),
                   ]),
                 ),
                 Switch(
@@ -96,7 +96,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   const Text('ফোনে এই অ্যাপের নোটিফিকেশন বন্ধ আছে', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                   const SizedBox(height: 4),
                   const Text(
-                    'তাই নতুন খবর এলেও ফোনে জানাতে পারছে না। নিচের বাটনে চাপুন। তাতে না হলে: ফোনের সেটিংস → অ্যাপ → আমার সকাল ২৪ → নোটিফিকেশন চালু করুন।',
+                    'তাই নতুন খবর এলেও ফোনে জানাতে পারছে না। নিচের বাটনে চাপুন। তাতে না হলে: ফোনের সেটিংস → অ্যাপ → Amar Sokal 24 → নোটিফিকেশন চালু করুন।',
                     style: TextStyle(height: 1.4, fontSize: 13.5),
                   ),
                   const SizedBox(height: 8),
@@ -123,6 +123,22 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   label: const Text('টেস্ট নোটিফিকেশন পাঠান'),
                 ),
               ),
+            Container(
+              margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: primary.withAlpha(14), borderRadius: BorderRadius.circular(14)),
+              child: Row(children: [
+                Icon(Icons.battery_saver_outlined, color: primary),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Text(
+                    'অ্যাপ বন্ধ থাকলেও নোটিফিকেশন পেতে ব্যাটারি সেটিংসে Amar Sokal 24 কে "অপ্টিমাইজ করবেন না / Unrestricted" দিন।',
+                    style: TextStyle(fontSize: 13, height: 1.4),
+                  ),
+                ),
+                TextButton(onPressed: SysNotify.openBatterySettings, child: const Text('খুলুন')),
+              ]),
+            ),
             ValueListenableBuilder<List<NotifEntry>>(
               valueListenable: Notifier.history,
               builder: (context, hist, _) => Column(children: [
@@ -155,7 +171,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text(e.isVideo ? 'নতুন ভিডিও' : 'নতুন খবর',
+                              Text(e.label,
                                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: primary)),
                               const SizedBox(height: 2),
                               Text(e.title,

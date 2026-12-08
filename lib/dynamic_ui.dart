@@ -5,6 +5,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'api.dart';
+import 'brand.dart';
 import 'config.dart';
 import 'models.dart';
 import 'notifications.dart';
@@ -16,6 +17,7 @@ import 'rewards/reward_screens.dart';
 import 'util.dart';
 import 'lang.dart';
 import 'widgets.dart';
+import 'screens/about_screen.dart';
 import 'screens/category_screen.dart';
 import 'screens/search_screen.dart';
 
@@ -256,8 +258,8 @@ class AppDrawer extends StatelessWidget {
               child: ClipOval(child: Image.asset('assets/logo.png', width: 64, height: 64)),
             ),
             const SizedBox(width: 14),
-            Expanded(
-              child: Text(s.appName, style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.bold)),
+            const Expanded(
+              child: BrandBlock(nameSize: 21, align: CrossAxisAlignment.start),
             ),
           ]),
         ),
@@ -336,6 +338,11 @@ class AppDrawer extends StatelessWidget {
         _quick(context, Icons.shopping_bag_outlined, 'ই-কমার্স', () {
           Navigator.of(context).pop();
           openLink(AppConfig.shopUrl);
+        }),
+        _quick(context, Icons.info_outline_rounded, 'আমাদের সম্পর্কে', () {
+          final nav = Navigator.of(context);
+          nav.pop();
+          nav.push(MaterialPageRoute(builder: (_) => const AboutScreen()));
         }),
         const Divider(height: 1),
         Padding(

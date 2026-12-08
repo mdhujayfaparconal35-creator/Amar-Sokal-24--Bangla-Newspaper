@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'api.dart';
+import 'brand.dart';
 import 'config.dart';
 
 /// অ্যাপ খুললে প্রথমে গোল লোগো: ছোট থেকে জুম-ইন হয়ে একটু বড় হয়, তারপর নরমভাবে জুম-আউট হয়ে
@@ -96,8 +97,8 @@ class _SplashGateState extends State<SplashGate> with SingleTickerProviderStateM
             child: SlideTransition(
               position: Tween<Offset>(begin: const Offset(0, 0.35), end: Offset.zero).animate(text),
               child: Column(children: const [
-                Text(AppConfig.appName, style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: 0.3)),
-                SizedBox(height: 6),
+                BrandBlock(nameSize: 28),
+                SizedBox(height: 8),
                 Text('amarsokal24.com', style: TextStyle(color: Colors.white60, fontSize: 14, letterSpacing: 0.6)),
               ]),
             ),

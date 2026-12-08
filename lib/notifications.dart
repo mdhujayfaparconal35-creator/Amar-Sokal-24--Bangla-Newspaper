@@ -2,6 +2,11 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'api.dart';
+import 'cards/cards_api.dart';
+import 'cards/cards_screen.dart';
+import 'fb/fb_media.dart';
+import 'screens/reels_screen.dart';
+import 'screens/videos_screen.dart';
 import 'models.dart';
 import 'rewards/reward_screens.dart';
 import 'screens/post_screen.dart';
@@ -16,14 +21,33 @@ final GlobalKey<NavigatorState> appNavKey = GlobalKey<NavigatorState>();
 class NotifEntry {
   final Map<String, dynamic> data; // t, id, title, date, thumb, (youtube)
   NotifEntry(this.data);
-  bool get isVideo => data['t'] == 'video';
-  int get id => (data['id'] as num).toInt();
+  String get kind => '${data['t']}';
+  bool get isVideo => kind == 'video' || kind == 'reel' || kind == 'fbvideo';
+  int get id => int.tryParse('${data['id']}') ?? 0;
+  String get label {
+    switch (kind) {
+      case 'video':
+      case 'fbvideo':
+        return 'নতুন ভিডিও';
+      case 'reel':
+        return 'নতুন রিলস';
+      case 'card':
+        return 'নতুন ফটো কার্ড';
+      default:
+        return 'নতুন খবর';
+    }
+  }
   String get title => '${data['title'] ?? ''}';
   String get date => '${data['date'] ?? ''}';
   String get thumb => '${data['thumb'] ?? ''}';
 }
 
-/// নতুন নিউজ ও নতুন ভিডিওর নোটিফিকেশন:
+class _Fresh {
+  final String id, title, date, thumb;
+  const _Fresh(this.id, this.title, this.date, this.thumb);
+}
+
+/// নতুন নিউজ, ফটো কার্ড, ভিডিও ও রিলসের নোটিফিকেশন:
 ///  ১) অ্যাপের "নোটিফিকেশন" ট্যাবের তালিকায় যোগ হয়
 ///  ২) ফোনের নোটিফিকেশন বারেও যায় (পূর্ণ ভার্সনে)
 /// প্রথমবার শুধু "এখন যা আছে" তালিকায় তোলে (ফোনে পুরনো খবরের নোটিফিকেশন যায় না),
@@ -37,6 +61,9 @@ class Notifier {
   static const _kPosts = 'notif_seen_posts';
   static const _kVideos = 'notif_seen_videos';
   static const _kHist = 'notif_hist';
+  static const _kCards = 'notif_seen_cards';
+  static const _kReels = 'notif_seen_reels';
+  static const _kFbVideos = 'notif_seen_fbvideos';
 
   /// আজ (ফোনের তারিখ অনুযায়ী) কয়টি নিউজ প্রকাশ হয়েছে — "নোটিফিকেশন" ট্যাবের লাল সংখ্যা; পরের দিন আবার ০ থেকে শুরু
   static final ValueNotifier<int> todayNews = ValueNotifier<int>(0);
@@ -106,7 +133,34 @@ class Notifier {
     await loadHistory();
   }
 
-  /// নতুন নিউজ/ভিডিও দেখে (ফোরগ্রাউন্ড ও ব্যাকগ্রাউন্ড দুই জায়গা থেকেই চলে)
+  /// ফটো কার্ড / রিলস / ফেসবুক ভিডিওর জন্য একই নিয়ম: প্রথমবার শুধু তালিকা, এরপর নতুনগুলোর নোটিফিকেশন (সর্বোচ্চ ৩টি)
+  static Future<void> _simple(SharedPreferences prefs, bool on, String seenKey, String type, String body, List<_Fresh> items) async {
+    if (items.isEmpty) return;
+    Map<String, dynamic> entry(_Fresh x) => {'t': type, 'id': x.id, 'title': x.title, 'date': x.date, 'thumb': x.thumb};
+    final seen = prefs.getStringList(seenKey);
+    if (seen == null) {
+      await _addHistory(prefs, items.take(3).map(entry).toList());
+    } else {
+      final fresh = items.where((x) => !seen.contains(x.id)).take(3).toList();
+      await _addHistory(prefs, fresh.map(entry).toList());
+      if (on) {
+        for (final x in fresh.reversed) {
+          await SysNotify.show(
+            id: x.id.hashCode.abs(),
+            video: false,
+            kind: type,
+            title: x.title.isEmpty ? body : x.title,
+            body: body,
+            image: x.thumb,
+            payload: jsonEncode(entry(x)),
+          );
+        }
+      }
+    }
+    await prefs.setStringList(seenKey, {...items.map((e) => e.id), ...?seen}.take(80).toList());
+  }
+
+  /// নতুন নিউজ/ভিডিও/ফটো কার্ড/রিলস দেখে (ফোরগ্রাউন্ড ও ব্যাকগ্রাউন্ড দুই জায়গা থেকেই চলে)
   static Future<void> checkNew() async {
     if (_checking) return;
     _checking = true;
@@ -168,6 +222,27 @@ class Notifier {
         }
         await prefs.setStringList(_kVideos, {...vids.map((e) => '${e.id}'), ...?seen}.take(80).toList());
       } catch (_) {}
+
+      // ফটো কার্ড
+      try {
+        final pg = await CardsApi.list();
+        await _simple(prefs, on, _kCards, 'card', 'নতুন ফটো কার্ড',
+            pg.items.map((c) => _Fresh(c.id, c.caption.split('\n').first.trim(), c.created, c.image)).toList());
+      } catch (_) {}
+
+      // রিলস
+      try {
+        final f = await FbMedia.reels();
+        await _simple(prefs, on, _kReels, 'reel', 'নতুন রিলস',
+            f.items.map((v) => _Fresh(v.id, v.title.split('\n').first.trim(), v.created, v.thumb)).toList());
+      } catch (_) {}
+
+      // ফেসবুক ভিডিও
+      try {
+        final f = await FbMedia.videos();
+        await _simple(prefs, on, _kFbVideos, 'fbvideo', 'নতুন ভিডিও',
+            f.items.map((v) => _Fresh(v.id, v.title.split('\n').first.trim(), v.created, v.thumb)).toList());
+      } catch (_) {}
     } finally {
       _checking = false;
     }
@@ -193,6 +268,19 @@ class Notifier {
     }
     if (m['t'] == 'rep') {
       nav.push(MaterialPageRoute(builder: (_) => const RewardScreen())); // লগইন থাকলে প্রতিনিধি প্যানেল খোলে
+      return;
+    }
+    // ফেসবুকের ভিডিও-লিংক মেয়াদ হারায়, তাই সরাসরি লিংক না খুলে ভেতরের পেজ খোলে (সেখানে নতুন লিংক আসে)
+    if (m['t'] == 'card') {
+      nav.push(MaterialPageRoute(builder: (_) => const PhotoCardsScreen()));
+      return;
+    }
+    if (m['t'] == 'reel') {
+      nav.push(MaterialPageRoute(builder: (_) => const ReelsScreen()));
+      return;
+    }
+    if (m['t'] == 'fbvideo') {
+      nav.push(MaterialPageRoute(builder: (_) => const VideosScreen()));
       return;
     }
     final id = (m['id'] as num).toInt();

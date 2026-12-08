@@ -3,17 +3,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:http/http.dart' as http;
 import 'package:android_alarm_manager_plus/android_alarm_manager_plus.dart';
+import 'package:android_intent_plus/android_intent.dart';
 import 'config.dart';
 import 'notifications.dart';
 import 'rep/rep_api.dart';
+import 'rewards/reward_api.dart';
 import 'update_checker.dart';
 
-/// ব্যাকগ্রাউন্ডে (অ্যাপ বন্ধ থাকলেও) প্রতি ~১৫ মিনিটে নতুন নিউজ/ভিডিও দেখে
+/// ব্যাকগ্রাউন্ডে (অ্যাপ বন্ধ থাকলেও) প্রতি ~১৫ মিনিটে নতুন নিউজ/ফটো কার্ড/ভিডিও/রিলস দেখে
 @pragma('vm:entry-point')
 Future<void> notifAlarmCallback() async {
   try {
     WidgetsFlutterBinding.ensureInitialized();
     DartPluginRegistrant.ensureInitialized();
+    await RewardApi.init(); // ফটো কার্ডের API-র জন্য (ব্যাকগ্রাউন্ডে আলাদা প্রসেস)
     await Notifier.checkNew();
     await RepApi.pollAndShow(); // প্রতিনিধির নিউজ প্রকাশ/বাতিলের নোটিফিকেশন
     await UpdateChecker.pollAndNotify(); // অ্যাপের নতুন সংস্করণ এলে
@@ -85,8 +88,16 @@ class SysNotify {
         7001,
         notifAlarmCallback,
         wakeup: true,
+        allowWhileIdle: true, // ফোন ঘুমন্ত (Doze) অবস্থায়ও চালানোর চেষ্টা
         rescheduleOnReboot: true,
       );
+    } catch (_) {}
+  }
+
+  /// ব্যাটারি অপ্টিমাইজেশনের তালিকা খোলে — এখানে অ্যাপকে "Unrestricted/অপ্টিমাইজ করবেন না" দিলে ফোন অ্যাপ বন্ধ থাকলেও নোটিফিকেশন আনতে দেয়
+  static Future<void> openBatterySettings() async {
+    try {
+      await const AndroidIntent(action: 'android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS').launch();
     } catch (_) {}
   }
 
@@ -97,9 +108,11 @@ class SysNotify {
     required String body,
     required String image,
     required String payload,
+    String kind = '',
   }) async {
     try {
       await init();
+      final k = kind.isNotEmpty ? kind : (video ? 'video' : 'post');
       ByteArrayAndroidBitmap? pic;
       if (image.startsWith('http')) {
         try {
@@ -107,21 +120,40 @@ class SysNotify {
           if (r.statusCode == 200 && r.bodyBytes.isNotEmpty) pic = ByteArrayAndroidBitmap(r.bodyBytes);
         } catch (_) {}
       }
+      String ch, chName, chDesc;
+      int base, mod;
+      switch (k) {
+        case 'card':
+          ch = 'as_cards'; chName = 'নতুন ফটো কার্ড'; chDesc = 'নতুন ফটো কার্ড এলে'; base = 2000000000; mod = 100000000;
+          break;
+        case 'reel':
+          ch = 'as_reels'; chName = 'নতুন রিলস'; chDesc = 'নতুন রিলস এলে'; base = 2100000000; mod = 40000000;
+          break;
+        case 'fbvideo':
+          ch = 'as_videos'; chName = 'নতুন ভিডিও'; chDesc = 'নতুন ভিডিও আপলোড হলে'; base = 2140000000; mod = 7000000;
+          break;
+        case 'video':
+          ch = 'as_videos'; chName = 'নতুন ভিডিও'; chDesc = 'নতুন ভিডিও আপলোড হলে'; base = 1000000000; mod = 900000000;
+          break;
+        default:
+          ch = 'as_news'; chName = 'নতুন খবর'; chDesc = 'নতুন খবর প্রকাশ হলে'; base = 0; mod = 900000000;
+      }
       final details = AndroidNotificationDetails(
-        video ? 'as_videos' : 'as_news',
-        video ? 'নতুন ভিডিও' : 'নতুন খবর',
-        channelDescription: video ? 'নতুন ভিডিও আপলোড হলে' : 'নতুন খবর প্রকাশ হলে',
+        ch,
+        chName,
+        channelDescription: chDesc,
         importance: Importance.high,
         priority: Priority.high,
         icon: '@drawable/ic_stat',
         color: AppConfig.brand,
+        subText: AppConfig.appName,
+        groupKey: 'as24_$k',
         largeIcon: pic,
         styleInformation: pic != null
             ? BigPictureStyleInformation(pic, contentTitle: title, summaryText: body, hideExpandedLargeIcon: true)
             : BigTextStyleInformation(title, contentTitle: body),
       );
-      final nid = (video ? 1000000000 : 0) + (id % 900000000);
-      await _fln.show(nid, pic != null ? body : title, pic != null ? title : body, NotificationDetails(android: details), payload: payload);
+      await _fln.show(base + (id % mod), pic != null ? body : title, pic != null ? title : body, NotificationDetails(android: details), payload: payload);
     } catch (_) {}
   }
 

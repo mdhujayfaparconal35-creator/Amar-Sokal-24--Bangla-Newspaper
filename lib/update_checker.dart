@@ -140,7 +140,7 @@ class UpdateChecker {
       await p.setString('upd_notified', key);
       await SysNotify.showUpdate(
         title: 'নতুন আপডেট এসেছে${info.version.isEmpty ? '' : ' (${info.version})'}',
-        body: info.noteLines.isEmpty ? 'আমার সকাল ২৪ অ্যাপের নতুন সংস্করণ এসেছে। আপডেট করে নিন।' : info.noteLines.take(3).join(' • '),
+        body: info.noteLines.isEmpty ? 'Amar Sokal 24 অ্যাপের নতুন সংস্করণ এসেছে। আপডেট করে নিন।' : info.noteLines.take(3).join(' • '),
       );
     } catch (_) {}
   }

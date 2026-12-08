@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import '../config.dart';
 import '../fake_stats.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -234,7 +235,7 @@ class _CardTileState extends State<_CardTile> {
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('আমার সকাল ২৪', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                const Text(AppConfig.appName, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                 Text(timeAgo(c.created), style: TextStyle(fontSize: 12.5, color: grey)),
               ]),
             ),

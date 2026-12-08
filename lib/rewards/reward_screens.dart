@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import '../brand.dart';
 import '../config.dart';
 import '../util.dart';
 import '../rep/rep_api.dart';
@@ -200,6 +201,8 @@ class _AuthViewState extends State<_AuthView> {
             boxShadow: [BoxShadow(color: AppConfig.brand.withAlpha(90), blurRadius: 22, offset: const Offset(0, 10))],
           ),
           child: Column(children: [
+            const BrandBlock(nameSize: 20),
+            const SizedBox(height: 16),
             rewardCoin(70),
             const SizedBox(height: 14),
             const Text('খবর পড়ুন, কয়েন জিতুন!', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800)),

@@ -611,7 +611,7 @@ class AppSettings {
     final secs = _l(j['sections']).map((e) => SectionConf.fromJson(_m(e))).where((s) => s.type.isNotEmpty).toList();
     return AppSettings(
       version: _i(j['version'], 0),
-      appName: name.isEmpty ? AppConfig.appName : name,
+      appName: AppConfig.appName, // ব্র্যান্ড নাম অ্যাপে স্থির; সার্ভার কনফিগ বদলাতে পারবে না
       brand: brand,
       theme: ThemeConf.fromJson(_m(j['theme']), brand),
       logo: LogoConf.fromJson(_m(j['logo'])),

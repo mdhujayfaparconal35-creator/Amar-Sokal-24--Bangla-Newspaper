@@ -3,7 +3,11 @@ import 'package:flutter/material.dart';
 /// অ্যাপের মূল সেটিংস। ডিজাইন/রঙ/মেনু ইত্যাদি এখানে নয়, ওয়েবসাইটের অ্যাডমিন প্যানেল থেকে বদলান।
 /// এখানকার মানগুলো শুধু প্রথমবার, ইন্টারনেট না থাকলে ব্যবহার হয় (ডিফল্ট)।
 class AppConfig {
-  static const String appName = 'আমার সকাল ২৪';
+  /// অফিসিয়াল ব্র্যান্ডিং (চূড়ান্ত) — অ্যাপের সব জায়গায় এই মানগুলো ব্যবহার হয়।
+  static const String appName = 'Amar Sokal 24';
+  static const String logoWordmark = 'AS24 NEWS';
+  static const String tagline = 'News • ePaper • Video • Rewards';
+  static const String shortDescription = 'বাংলা ও ইংরেজি সংবাদ, ই-পেপার, ভিডিও ও গুরুত্বপূর্ণ আপডেট এক অ্যাপেই।';
   static const String apiBase = 'https://amarsokal24.com/wp-json/as-app/v1';
   /// ফুটারে দেখানো নাম (ফাঁকা রাখলে ওই লাইন দেখাবে না)
   static const String editorPublisher = 'বাদল সিকদার';
@@ -11,7 +15,7 @@ class AppConfig {
   static const String t2Base = 'https://t2.astechnologiesltd.com';
   static const String reelsUrl = 'https://www.facebook.com/amarsokal24news/reels/';
   static const String epaperUrl = 'https://epaper.amarsokal24.com/';
-  static const String siteName = 'আমার সকাল ২৪';
+  static const String siteName = 'Amar Sokal 24';
 
   static const Color brand = Color(0xFF000B3F);
 
@@ -22,7 +26,8 @@ class AppConfig {
   /// এই APK-র Build নম্বর (pubspec.yaml এর version এর + এর পরের সংখ্যা, যেমন 1.1.0+2 => 2)।
   /// নতুন Native ফিচার সহ APK বের করলে দুটোই একসাথে বাড়ান; অ্যাডমিনে "ন্যূনতম Build নম্বর" দিলে
   /// তার চেয়ে পুরনো অ্যাপে আপডেটের বার্তা আসবে।
-  static const int build = 33;
+  static const int build = 34;
+  static const String version = '1.16.0';
 
   /// কনফিগ কত মিনিট পর পর নতুন আছে কিনা দেখবে (অ্যাপ খোলা অবস্থায়)।
   static const int configRefreshMinutes = 5;
