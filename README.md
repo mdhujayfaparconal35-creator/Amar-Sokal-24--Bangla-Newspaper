@@ -1,4 +1,4 @@
-# Amar Sokal 24 (AS24 NEWS) — অ্যান্ড্রয়েড অ্যাপ
+# Amar Sokal 24 — অ্যান্ড্রয়েড অ্যাপ
 
 News • ePaper • Video • Rewards
 

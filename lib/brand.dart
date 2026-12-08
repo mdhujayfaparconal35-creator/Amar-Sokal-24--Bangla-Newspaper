@@ -1,52 +1,43 @@
 import 'package:flutter/material.dart';
 import 'config.dart';
 
-/// অফিসিয়াল ব্র্যান্ড ব্লক: "AS24 NEWS" ওয়ার্ডমার্ক + অ্যাপের নাম + ট্যাগলাইন।
-/// স্প্ল্যাশ, সাইড মেনু ও লগইনে একই চেহারায় ব্যবহার হয়।
-class BrandWordmark extends StatelessWidget {
-  final double size;
-  const BrandWordmark({super.key, this.size = 13});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: size * 0.8, vertical: size * 0.3),
-      decoration: BoxDecoration(
-        color: const Color(0xFFD32F2F),
-        borderRadius: BorderRadius.circular(size * 0.35),
-      ),
-      child: Text(
-        AppConfig.logoWordmark,
-        style: TextStyle(color: Colors.white, fontSize: size, fontWeight: FontWeight.w900, letterSpacing: 1.4, height: 1.2),
-      ),
-    );
-  }
-}
-
+/// অফিসিয়াল ব্র্যান্ড ব্লক: নাম + (ঐচ্ছিক) প্রতিষ্ঠানের লাইন + ট্যাগলাইন।
+/// স্প্ল্যাশ, সাইড মেনু, লগইন ও "আমাদের সম্পর্কে"-তে ব্যবহার হয়।
 class BrandBlock extends StatelessWidget {
+  final String title;
+  final bool showCompany;
+  final bool showTagline;
   final Color nameColor;
-  final Color taglineColor;
+  final Color subColor;
   final double nameSize;
   final CrossAxisAlignment align;
   const BrandBlock({
     super.key,
+    this.title = AppConfig.appName,
+    this.showCompany = false,
+    this.showTagline = true,
     this.nameColor = Colors.white,
-    this.taglineColor = Colors.white70,
+    this.subColor = Colors.white70,
     this.nameSize = 24,
     this.align = CrossAxisAlignment.center,
   });
 
   @override
   Widget build(BuildContext context) {
+    final center = align == CrossAxisAlignment.center;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: align,
       children: [
-        Text(AppConfig.appName, style: TextStyle(color: nameColor, fontSize: nameSize, fontWeight: FontWeight.w800, letterSpacing: 0.3)),
-        const SizedBox(height: 6),
-        const BrandWordmark(),
-        const SizedBox(height: 6),
-        Text(AppConfig.tagline, style: TextStyle(color: taglineColor, fontSize: 12.5, letterSpacing: 0.4)),
+        Text(title, textAlign: center ? TextAlign.center : TextAlign.start, style: TextStyle(color: nameColor, fontSize: nameSize, fontWeight: FontWeight.w800, height: 1.3)),
+        if (showCompany) ...[
+          const SizedBox(height: 6),
+          Text(AppConfig.companyLine, textAlign: center ? TextAlign.center : TextAlign.start, style: TextStyle(color: subColor, fontSize: 14.5, fontWeight: FontWeight.w600, height: 1.4)),
+        ],
+        if (showTagline) ...[
+          const SizedBox(height: 6),
+          Text(AppConfig.tagline, textAlign: center ? TextAlign.center : TextAlign.start, style: TextStyle(color: subColor, fontSize: 12.5, letterSpacing: 0.4)),
+        ],
       ],
     );
   }

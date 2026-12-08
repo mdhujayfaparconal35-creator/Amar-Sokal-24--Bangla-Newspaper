@@ -35,7 +35,7 @@ class AboutScreen extends StatelessWidget {
               child: ClipOval(child: Image.asset('assets/logo.png', width: 96, height: 96)),
             ),
             const SizedBox(height: 14),
-            const BrandBlock(nameSize: 26),
+            const BrandBlock(showCompany: true, nameSize: 26),
           ]),
         ),
         Padding(

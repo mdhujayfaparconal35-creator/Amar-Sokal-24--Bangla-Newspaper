@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 class AppConfig {
   /// অফিসিয়াল ব্র্যান্ডিং (চূড়ান্ত) — অ্যাপের সব জায়গায় এই মানগুলো ব্যবহার হয়।
   static const String appName = 'Amar Sokal 24';
-  static const String logoWordmark = 'AS24 NEWS';
+  /// স্প্ল্যাশ স্ক্রিনে দেখানো পত্রিকার পরিচিতি
+  static const String newspaperName = 'জাতীয় দৈনিক আমার সকাল ২৪ পত্রিকা';
+  static const String companyLine = 'এএস টেকনোলজিস লিমিটেড এর একটি প্রতিষ্ঠান';
   static const String tagline = 'News • ePaper • Video • Rewards';
   static const String shortDescription = 'বাংলা ও ইংরেজি সংবাদ, ই-পেপার, ভিডিও ও গুরুত্বপূর্ণ আপডেট এক অ্যাপেই।';
   static const String apiBase = 'https://amarsokal24.com/wp-json/as-app/v1';
@@ -26,8 +28,8 @@ class AppConfig {
   /// এই APK-র Build নম্বর (pubspec.yaml এর version এর + এর পরের সংখ্যা, যেমন 1.1.0+2 => 2)।
   /// নতুন Native ফিচার সহ APK বের করলে দুটোই একসাথে বাড়ান; অ্যাডমিনে "ন্যূনতম Build নম্বর" দিলে
   /// তার চেয়ে পুরনো অ্যাপে আপডেটের বার্তা আসবে।
-  static const int build = 34;
-  static const String version = '1.16.0';
+  static const int build = 35;
+  static const String version = '1.16.1';
 
   /// কনফিগ কত মিনিট পর পর নতুন আছে কিনা দেখবে (অ্যাপ খোলা অবস্থায়)।
   static const int configRefreshMinutes = 5;

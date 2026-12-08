@@ -97,7 +97,7 @@ class _SplashGateState extends State<SplashGate> with SingleTickerProviderStateM
             child: SlideTransition(
               position: Tween<Offset>(begin: const Offset(0, 0.35), end: Offset.zero).animate(text),
               child: Column(children: const [
-                BrandBlock(nameSize: 28),
+                BrandBlock(title: AppConfig.newspaperName, showCompany: true, nameSize: 25),
                 SizedBox(height: 8),
                 Text('amarsokal24.com', style: TextStyle(color: Colors.white60, fontSize: 14, letterSpacing: 0.6)),
               ]),
