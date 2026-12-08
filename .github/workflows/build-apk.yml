@@ -31,7 +31,7 @@ jobs:
         run: |
           M=android/app/src/main/AndroidManifest.xml
           sed -i '0,/<manifest[^>]*>/s//&\n    <uses-permission android:name="android.permission.INTERNET"\/>/' $M
-          sed -i 's/android:label="[^"]*"/android:label="আমার সকাল ২৪"/' $M
+          sed -i 's/android:label="[^"]*"/android:label="Amar Sokal 24"/' $M
 
       # নোটিফিকেশনের জন্য: অনুমতি, Java desugaring, ও স্ট্যাটাস বারের আইকন
       - name: Setup notifications (Android)
