@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'api.dart';
 import 'cards/cards_api.dart';
+import 'premium/premium_screens.dart';
 import 'cards/cards_screen.dart';
 import 'fb/fb_media.dart';
 import 'screens/reels_screen.dart';
@@ -264,6 +265,10 @@ class Notifier {
     }
     if (m['t'] == 'update') {
       UpdateChecker.onNotificationTap();
+      return;
+    }
+    if (m['t'] == 'premium') {
+      nav.push(MaterialPageRoute(builder: (_) => const PremiumStatusScreen()));
       return;
     }
     if (m['t'] == 'rep') {

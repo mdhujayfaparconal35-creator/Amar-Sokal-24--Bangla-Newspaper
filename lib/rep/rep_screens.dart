@@ -7,6 +7,8 @@ import '../widgets.dart';
 import '../rewards/reward_api.dart';
 import '../rewards/reward_screens.dart' show rewardSnack, RewardDashboard, rewardCoin;
 import '../update_checker.dart';
+import '../premium/premium_api.dart';
+import '../premium/premium_screens.dart';
 import 'rep_api.dart';
 
 Color _stColor(String s) {
@@ -203,6 +205,16 @@ class _RepLoginFormState extends State<RepLoginForm> {
         ),
         const SizedBox(height: 10),
         const Text('আপনার প্রতিনিধি ডাটাবেজ নাম্বার দিন। প্রথমবার হলে এরপর নিজের পাসওয়ার্ড তৈরি করতে পারবেন।', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, height: 1.4)),
+        const SizedBox(height: 14),
+        OutlinedButton.icon(
+          onPressed: () async {
+            final nav = Navigator.of(context);
+            final applied = await PremiumApi.hasApplied();
+            nav.push(MaterialPageRoute(builder: (_) => applied ? const PremiumStatusScreen() : const PremiumApplyScreen()));
+          },
+          icon: const Icon(Icons.workspace_premium_rounded, color: Color(0xFFD99A00)),
+          label: const Text('প্রতিনিধি নন? প্রিমিয়াম প্রতিনিধির জন্য আবেদন করুন'),
+        ),
       ]);
     }
     // ---- ধাপ ২: তথ্য দেখিয়ে লগইন বা পাসওয়ার্ড তৈরি
@@ -513,7 +525,77 @@ class _RepHomeState extends State<RepHome> {
           decoration: BoxDecoration(color: Colors.red.withAlpha(25), borderRadius: BorderRadius.circular(14)),
           child: const Text('আপনার প্রতিনিধি কার্ডের মেয়াদ শেষ হয়েছে। অফিসে যোগাযোগ করে নবায়ন করুন।'),
         ),
+      _premiumCard(context, r),
     ]);
+  }
+
+  /// প্রিমিয়াম / ফ্রি / বিল বকেয়া — প্রতিনিধির বর্তমান অবস্থা
+  Widget _premiumCard(BuildContext context, Map<String, dynamic> r) {
+    final pr = r['premium'];
+    if (pr is! Map || pr['on'] != true) return const SizedBox.shrink();
+    final state = '${pr['state']}';
+    final code = '${r['code'] ?? ''}';
+    final plan = '${pr['plan'] ?? ''}';
+    final days = int.tryParse('${pr['days_left'] ?? ''}');
+    String title, text, btn = '';
+    Color c;
+    IconData ic = Icons.workspace_premium_rounded;
+    String presetPlan = 'lifetime';
+    if (state == 'premium') {
+      c = const Color(0xFF2E7D32);
+      if (plan == 'lifetime') {
+        title = 'স্থায়ী প্রিমিয়াম প্রতিনিধি';
+        text = 'এককালীন ফি দেওয়া আছে — আর কখনো বিল দিতে হবে না।';
+      } else {
+        title = 'মাসিক প্রিমিয়াম চালু';
+        text = 'মেয়াদ ${bn(pr['expires'] ?? '')} পর্যন্ত${days != null ? ' (আর ${bn(days)} দিন)' : ''}।';
+        if (days != null && days <= 5) {
+          btn = 'এখনই নবায়ন করুন';
+          presetPlan = 'monthly';
+        }
+      }
+    } else if (state == 'lapsed') {
+      c = const Color(0xFFC62828);
+      ic = Icons.warning_amber_rounded;
+      title = 'মাসিক বিল বকেয়া';
+      text = 'মেয়াদ শেষ হয়েছে (${bn(pr['expires'] ?? '')})। অ্যাপ আগের মতোই ব্যবহার করতে পারবেন, কিন্তু বিল না দেওয়া পর্যন্ত নিউজ পাঠানো বন্ধ। বিল দিলে সাথে সাথে আবার চালু হবে।';
+      btn = 'বিল দিন';
+      presetPlan = 'monthly';
+    } else {
+      c = const Color(0xFF1B3FA8);
+      title = 'ফ্রি প্ল্যান';
+      if (pr['free_limit'] == true) {
+        final next = '${pr['next_at'] ?? ''}';
+        text = '${bn(pr['free_days'] ?? 2)} দিনে ${bn(pr['free_per'] ?? 1)}টি নিউজ পাঠানো যায়। ${pr['can_send'] == true ? 'এখন নিউজ পাঠাতে পারবেন।' : 'পরের নিউজ পাঠাতে পারবেন ${bn(next.length >= 16 ? next.substring(0, 16) : next)} থেকে।'}';
+      } else {
+        text = 'প্রিমিয়াম নিলে আরও সুবিধা পাবেন।';
+      }
+      btn = 'প্রিমিয়াম নিন';
+    }
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: c.withAlpha(22), borderRadius: BorderRadius.circular(16), border: Border.all(color: c.withAlpha(90))),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(ic, color: c),
+          const SizedBox(width: 8),
+          Expanded(child: Text(title, style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: 16))),
+        ]),
+        const SizedBox(height: 6),
+        Text(text, style: const TextStyle(height: 1.45)),
+        if (btn.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: state == 'lapsed' ? const Color(0xFFD32F2F) : c),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PremiumApplyScreen(code: code, presetPlan: presetPlan))),
+            child: Text(btn, style: const TextStyle(fontWeight: FontWeight.w800)),
+          ),
+          TextButton(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PremiumStatusScreen())), child: const Text('আমার পেমেন্ট ও ইনভয়েস')),
+        ],
+      ]),
+    );
   }
 
   Widget _coinCard(BuildContext context) {

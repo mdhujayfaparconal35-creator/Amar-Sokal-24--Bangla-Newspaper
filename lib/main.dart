@@ -10,6 +10,8 @@ import 'fake_stats.dart';
 import 'notifications.dart';
 import 'rewards/reward_api.dart';
 import 'rep/rep_api.dart';
+import 'premium/premium_api.dart';
+import 'premium/premium_screens.dart';
 import 'lang.dart';
 import 'saved.dart';
 import 'shell_state.dart';
@@ -55,6 +57,7 @@ Future<void> main() async {
   Notifier.start().then((_) {
     Notifier.checkNew();
     RepApi.pollAndShow();
+      PremiumApi.pollAndShow();
   });
 }
 
@@ -133,6 +136,7 @@ class _NewsAppState extends State<NewsApp> with WidgetsBindingObserver {
       Notifier.loadHistory(); // দিন বদলালে নোটিফিকেশনের সংখ্যা ০ থেকে শুরু
       Notifier.checkNew();
       RepApi.pollAndShow();
+      PremiumApi.pollAndShow();
     });
     // ক্যাশ দিয়ে চালু হলে পেছনে নতুন version আছে কিনা দেখা
     if (ConfigStore.hasCache) ConfigStore.refresh();
@@ -155,6 +159,7 @@ class _NewsAppState extends State<NewsApp> with WidgetsBindingObserver {
       Notifier.loadHistory();
       Notifier.checkNew();
       RepApi.pollAndShow();
+      PremiumApi.pollAndShow();
     }
   }
 
@@ -213,6 +218,10 @@ class _ShellState extends State<Shell> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) maybeShowPopup(context);
       Notifier.handleLaunch(); // নোটিফিকেশনে ট্যাপ করে অ্যাপ খুললে সেই নিউজ/ভিডিও খোলে
+      // র‍্যান্ডমভাবে মাঝেমধ্যে "প্রিমিয়াম প্রতিনিধি হোন" বার্তা (অন্য পপআপ ও আপডেটের পরে)
+      Future.delayed(const Duration(seconds: 5), () {
+        if (mounted) PremiumPromo.maybeShow(context);
+      });
       // স্প্ল্যাশ ও পপআপের পর একটু থেমে: নতুন সংস্করণ থাকলে আপডেটের বার্তা
       Future.delayed(const Duration(milliseconds: 1800), () => UpdateChecker.checkAndShow());
     });

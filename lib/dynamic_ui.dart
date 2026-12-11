@@ -17,6 +17,8 @@ import 'rewards/reward_screens.dart';
 import 'util.dart';
 import 'lang.dart';
 import 'widgets.dart';
+import 'premium/premium_api.dart';
+import 'premium/premium_screens.dart';
 import 'screens/about_screen.dart';
 import 'screens/category_screen.dart';
 import 'screens/search_screen.dart';
@@ -339,6 +341,23 @@ class AppDrawer extends StatelessWidget {
           Navigator.of(context).pop();
           openLink(AppConfig.shopUrl);
         }),
+        ValueListenableBuilder<bool>(
+          valueListenable: RepApi.loggedIn,
+          builder: (context, isRep, _) => isRep
+              ? const SizedBox.shrink()
+              : ListTile(
+                  leading: const Icon(Icons.workspace_premium_rounded, color: Color(0xFFD99A00)),
+                  title: Text(Lang.t('প্রিমিয়াম প্রতিনিধি হোন'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: Text(Lang.t('অ্যাপ থেকে নিউজ পাঠান ও প্রকাশ করুন')),
+                  trailing: Icon(Icons.chevron_right, color: primary),
+                  onTap: () async {
+                    final nav = Navigator.of(context);
+                    nav.pop();
+                    final applied = await PremiumApi.hasApplied();
+                    nav.push(MaterialPageRoute(builder: (_) => applied ? const PremiumStatusScreen() : const PremiumApplyScreen()));
+                  },
+                ),
+        ),
         _quick(context, Icons.info_outline_rounded, 'আমাদের সম্পর্কে', () {
           final nav = Navigator.of(context);
           nav.pop();

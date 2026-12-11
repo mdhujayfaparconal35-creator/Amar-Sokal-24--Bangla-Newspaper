@@ -6,6 +6,7 @@ import 'package:android_alarm_manager_plus/android_alarm_manager_plus.dart';
 import 'package:android_intent_plus/android_intent.dart';
 import 'config.dart';
 import 'notifications.dart';
+import 'premium/premium_api.dart';
 import 'rep/rep_api.dart';
 import 'rewards/reward_api.dart';
 import 'update_checker.dart';
@@ -19,6 +20,7 @@ Future<void> notifAlarmCallback() async {
     await RewardApi.init(); // ফটো কার্ডের API-র জন্য (ব্যাকগ্রাউন্ডে আলাদা প্রসেস)
     await Notifier.checkNew();
     await RepApi.pollAndShow(); // প্রতিনিধির নিউজ প্রকাশ/বাতিলের নোটিফিকেশন
+    await PremiumApi.pollAndShow(); // প্রিমিয়াম আবেদন অনুমোদন/বাতিলের নোটিফিকেশন
     await UpdateChecker.pollAndNotify(); // অ্যাপের নতুন সংস্করণ এলে
   } catch (_) {}
 }
@@ -131,6 +133,9 @@ class SysNotify {
           break;
         case 'fbvideo':
           ch = 'as_videos'; chName = 'নতুন ভিডিও'; chDesc = 'নতুন ভিডিও আপলোড হলে'; base = 2140000000; mod = 7000000;
+          break;
+        case 'premium':
+          ch = 'as_account'; chName = 'অ্যাকাউন্ট ও আবেদন'; chDesc = 'প্রিমিয়াম প্রতিনিধি আবেদনের অবস্থা'; base = 2147000000; mod = 400000;
           break;
         case 'video':
           ch = 'as_videos'; chName = 'নতুন ভিডিও'; chDesc = 'নতুন ভিডিও আপলোড হলে'; base = 1000000000; mod = 900000000;
