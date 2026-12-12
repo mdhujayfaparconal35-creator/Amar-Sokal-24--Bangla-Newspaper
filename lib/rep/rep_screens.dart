@@ -533,6 +533,37 @@ class _RepHomeState extends State<RepHome> {
   Widget _premiumCard(BuildContext context, Map<String, dynamic> r) {
     final pr = r['premium'];
     if (pr is! Map || pr['on'] != true) return const SizedBox.shrink();
+    final due = pr['due'] is Map ? Map<String, dynamic>.from(pr['due'] as Map) : null;
+    if (due != null) {
+      final amt = int.tryParse('${due['amount']}') ?? 0;
+      final blocks = due['blocks'] == true;
+      return Container(
+        width: double.infinity,
+        margin: const EdgeInsets.only(top: 10),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: const Color(0xFFFFEDED), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE57373))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: const [
+            Icon(Icons.payments_rounded, color: Color(0xFFC62828)),
+            SizedBox(width: 8),
+            Expanded(child: Text('বকেয়া পেমেন্ট', style: TextStyle(color: Color(0xFFC62828), fontWeight: FontWeight.w800, fontSize: 16))),
+          ]),
+          const SizedBox(height: 6),
+          Text(taka(amt), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
+          if ('${due['note'] ?? ''}'.isNotEmpty) Text('${due['note']}', style: const TextStyle(height: 1.4)),
+          const SizedBox(height: 4),
+          Text(blocks ? 'পরিশোধ ও অনুমোদনের আগ পর্যন্ত নিউজ পাঠানো বন্ধ। বাকি সব আগের মতো চলবে।' : 'অনুগ্রহ করে বকেয়া পরিশোধ করুন।', style: const TextStyle(height: 1.4)),
+          const SizedBox(height: 10),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFE2136E)),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PremiumApplyScreen(code: '${r['code'] ?? ''}', dueAmount: amt, dueNote: '${due['note'] ?? ''}'))),
+            icon: const Icon(Icons.payments_rounded),
+            label: const Text('বিকাশে বকেয়া পরিশোধ করুন', style: TextStyle(fontWeight: FontWeight.w800)),
+          ),
+          TextButton(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PremiumStatusScreen())), child: const Text('আমার পেমেন্ট ও ইনভয়েস')),
+        ]),
+      );
+    }
     final state = '${pr['state']}';
     final code = '${r['code'] ?? ''}';
     final plan = '${pr['plan'] ?? ''}';

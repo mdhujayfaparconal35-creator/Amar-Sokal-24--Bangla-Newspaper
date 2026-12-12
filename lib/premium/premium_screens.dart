@@ -175,7 +175,10 @@ class PremiumApplyScreen extends StatefulWidget {
   /// নবায়নের সময় আগের ডাটাবেজ নাম্বার ও প্ল্যান আগেই বসে থাকে
   final String code;
   final String presetPlan;
-  const PremiumApplyScreen({super.key, this.code = '', this.presetPlan = ''});
+  /// বকেয়া পরিশোধ মোড: অ্যাডমিন যে টাকা বাকি বসিয়েছে (০ হলে সাধারণ আবেদন)
+  final int dueAmount;
+  final String dueNote;
+  const PremiumApplyScreen({super.key, this.code = '', this.presetPlan = '', this.dueAmount = 0, this.dueNote = ''});
 
   @override
   State<PremiumApplyScreen> createState() => _PremiumApplyScreenState();
@@ -235,7 +238,7 @@ class _PremiumApplyScreenState extends State<PremiumApplyScreen> {
         _rep = rep;
         _member = j['member'] is Map ? Map<String, dynamic>.from(j['member'] as Map) : null;
         if (_name.text.trim().isEmpty) _name.text = '${rep['name'] ?? ''}';
-        if (_member != null && _member!['lifetime'] == true) _err = 'আপনি আগেই স্থায়ী প্রিমিয়াম সদস্য — আর বিল দেওয়ার দরকার নেই।';
+        if (widget.dueAmount <= 0 && _member != null && _member!['lifetime'] == true) _err = 'আপনি আগেই স্থায়ী প্রিমিয়াম সদস্য — আর বিল দেওয়ার দরকার নেই।';
       });
     } on PremiumError catch (e) {
       if (mounted) {
@@ -263,7 +266,7 @@ class _PremiumApplyScreenState extends State<PremiumApplyScreen> {
     String? e;
     if (_rep == null) {
       e = 'আগে ডাটাবেজ নাম্বার যাচাই করুন।';
-    } else if (_member != null && _member!['lifetime'] == true) {
+    } else if (widget.dueAmount <= 0 && _member != null && _member!['lifetime'] == true) {
       e = 'আপনি আগেই স্থায়ী প্রিমিয়াম সদস্য।';
     } else if (name.length < 3) {
       e = 'আপনার পুরো নাম লিখুন।';
@@ -279,7 +282,7 @@ class _PremiumApplyScreenState extends State<PremiumApplyScreen> {
     await p.setString('prem_f_name', name);
     await p.setString('prem_f_phone', phone);
     await p.setString('prem_f_code', '${_rep!['code']}');
-    final plan = _plans(_cfg).firstWhere((x) => x['id'] == _plan, orElse: () => {});
+    final Map<String, dynamic> plan = widget.dueAmount > 0 ? {'id': 'due', 'fee': widget.dueAmount} : _plans(_cfg).firstWhere((x) => x['id'] == _plan, orElse: () => {});
     if (plan.isEmpty || !mounted) return;
     final res = await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
@@ -421,9 +424,24 @@ class _PremiumApplyScreenState extends State<PremiumApplyScreen> {
                       ),
                     ),
                   const SizedBox(height: 14),
-                  const Text('২. প্ল্যান বেছে নিন', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 10),
-                  for (final pl in plans) _planCard(pl),
+                  if (widget.dueAmount > 0) ...[
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(color: const Color(0xFFFFEDED), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE57373))),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const Text('বকেয়া পরিশোধ', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFFC62828))),
+                        const SizedBox(height: 4),
+                        Text(taka(widget.dueAmount), style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w900, color: _navy)),
+                        if (widget.dueNote.isNotEmpty) Text(widget.dueNote, style: const TextStyle(height: 1.4)),
+                        const SizedBox(height: 4),
+                        Text('পরিশোধ ও অনুমোদনের পর আবার নিউজ পাঠাতে পারবেন।', style: TextStyle(color: Colors.grey.shade700)),
+                      ]),
+                    ),
+                  ] else ...[
+                    const Text('২. প্ল্যান বেছে নিন', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 10),
+                    for (final pl in plans) _planCard(pl),
+                  ],
                   const SizedBox(height: 6),
                   const Text('৩. আপনার তথ্য', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 10),
@@ -569,7 +587,7 @@ class _BkashPaySheetState extends State<BkashPaySheet> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Center(
           child: Column(children: [
-            Text('${widget.plan['id'] == 'monthly' ? 'মাসিক' : 'এককালীন'} ফি', style: TextStyle(color: Colors.grey.shade700)),
+            Text('${widget.plan['id'] == 'due' ? 'বকেয়া' : (widget.plan['id'] == 'monthly' ? 'মাসিক ফি' : 'এককালীন ফি')}', style: TextStyle(color: Colors.grey.shade700)),
             Text(taka(fee), style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w900, color: _bkash)),
           ]),
         ),

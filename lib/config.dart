@@ -30,8 +30,8 @@ class AppConfig {
   /// তার চেয়ে পুরনো অ্যাপে আপডেটের বার্তা আসবে।
   /// Play Store বিল্ডে অ্যাপের ভেতরে বিকাশ পেমেন্ট বন্ধ রাখতে false করুন (গুগলের পেমেন্ট নীতির কারণে)
   static const bool premiumPayInApp = true;
-  static const int build = 38;
-  static const String version = '1.17.1';
+  static const int build = 39;
+  static const String version = '1.17.2';
 
   /// কনফিগ কত মিনিট পর পর নতুন আছে কিনা দেখবে (অ্যাপ খোলা অবস্থায়)।
   static const int configRefreshMinutes = 5;

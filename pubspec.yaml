@@ -1,7 +1,7 @@
 name: amarsokal24_app
 description: Amar Sokal 24 — News • ePaper • Video • Rewards
 publish_to: 'none'
-version: 1.17.1+38
+version: 1.17.2+39
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
