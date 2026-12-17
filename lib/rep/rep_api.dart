@@ -85,7 +85,13 @@ class RepApi {
     if (ok) return j is Map ? Map<String, dynamic>.from(j) : <String, dynamic>{};
     if (!isLogin && r.statusCode == 401 && j is Map && j['code'] == 'rep_auth') _setSession(null, null);
     if (r.statusCode == 404 && !(j is Map && j['msg'] != null)) throw RewardError('প্রতিনিধি সার্ভিস এখনো চালু হয়নি।', 404);
-    throw RewardError(j is Map && j['msg'] != null ? '${j['msg']}' : 'সমস্যা হয়েছে (${r.statusCode})', r.statusCode);
+    var extra = '';
+    if (j is! Map) {
+      // সার্ভারের উত্তর JSON নয় — আসল কারণ দেখাতে উত্তরের শুরুটুকু দেখাই
+      final t = utf8.decode(r.bodyBytes, allowMalformed: true).replaceAll(RegExp(r'<[^>]*>'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+      extra = t.isEmpty ? ' — সার্ভারের উত্তর খালি' : ' — ${t.length > 150 ? t.substring(0, 150) : t}';
+    }
+    throw RewardError(j is Map && j['msg'] != null ? '${j['msg']}' : 'সমস্যা হয়েছে (${r.statusCode})$extra', r.statusCode);
   }
 
   static Future<Map<String, dynamic>> _get(String a, {Map<String, String>? q}) async {

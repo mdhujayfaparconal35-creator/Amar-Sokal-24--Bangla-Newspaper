@@ -519,7 +519,7 @@ class _BkashPaySheetState extends State<BkashPaySheet> {
       final j = await PremiumApi.apply(
         plan: '${widget.plan['id']}',
         name: widget.name,
-        phone: widget.phone,
+        phone: widget.phone.isNotEmpty ? widget.phone : sender,
         sender: sender,
         trx: trx,
         code: widget.code,
@@ -928,5 +928,130 @@ class PremiumInvoiceScreen extends StatelessWidget {
         OutlinedButton.icon(onPressed: () => Share.share(text), icon: const Icon(Icons.share_rounded), label: const Text('ইনভয়েস শেয়ার করুন')),
       ]),
     );
+  }
+}
+
+
+// =====================================================================  নিউজ পাঠানো বন্ধ থাকলে "নতুন নিউজ পাঠান"-এ চাপলে এই বক্স আসে
+/// লিমিট শেষ / বকেয়া / মাসিক বিল বকেয়া — কারণ লেখা থাকে, আর প্ল্যানের বাটনে চাপলেই সরাসরি বিকাশের পেমেন্ট বক্স খোলে।
+Future<void> showNewsBlockedSheet(BuildContext context, Map<String, dynamic> rep) async {
+  final pr = rep['premium'] is Map ? Map<String, dynamic>.from(rep['premium'] as Map) : <String, dynamic>{};
+  final due = pr['due'] is Map ? Map<String, dynamic>.from(pr['due'] as Map) : null;
+  final state = '${pr['state'] ?? ''}';
+  final nav = Navigator.of(context);
+  final cfg = await PremiumApi.config();
+  if (cfg == null) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।')));
+    return;
+  }
+  if (!context.mounted) return;
+  final plans = _plans(cfg);
+
+  late final String title, text;
+  late final Color c;
+  late final IconData ic;
+  String amount = '';
+  final opts = <Map<String, dynamic>>[]; // {label, plan}
+
+  if (due != null && due['blocks'] == true) {
+    final amt = int.tryParse('${due['amount']}') ?? 0;
+    final dueNote = '${due['note'] ?? ''}';
+    c = const Color(0xFFC62828);
+    ic = Icons.payments_rounded;
+    title = 'বকেয়া পরিশোধ করুন';
+    amount = taka(amt);
+    text = '${dueNote.isNotEmpty ? '$dueNote\n' : ''}পরিশোধ ও অনুমোদনের পর আবার নিউজ পাঠাতে পারবেন। অ্যাপের বাকি সব আগের মতোই চলবে।';
+    opts.add({'label': 'বিকাশে ${taka(amt)} পরিশোধ করুন', 'plan': {'id': 'due', 'fee': amt}});
+  } else if (state == 'lapsed') {
+    c = const Color(0xFFC62828);
+    ic = Icons.event_busy_rounded;
+    title = 'মাসিক বিল বকেয়া';
+    text = 'আপনার মাসিক সদস্যপদের মেয়াদ শেষ হয়েছে (${bn(pr['expires'] ?? '')})। বিল না দেওয়া পর্যন্ত নিউজ পাঠানো বন্ধ; অ্যাপ ও লগইন আগের মতোই চলবে। বিল দিলে অনুমোদনের পর আবার নিউজ পাঠাতে পারবেন।';
+    for (final pl in plans) {
+      if (pl['id'] == 'monthly') opts.add({'label': 'মাসিক বিল ${taka(pl['fee'] as num)} দিন', 'plan': pl});
+    }
+  } else {
+    c = const Color(0xFF1B3FA8);
+    ic = Icons.workspace_premium_rounded;
+    final next = '${pr['next_at'] ?? ''}';
+    title = 'আপনার লিমিট শেষ';
+    text = 'আপনি প্রিমিয়াম প্রতিনিধি নন, তাই ফ্রি লিমিট (${bn(pr['free_days'] ?? 2)} দিনে ${bn(pr['free_per'] ?? 1)}টি নিউজ) শেষ হয়েছে।${next.isNotEmpty ? ' পরের নিউজ পাঠাতে পারবেন ${bn(next.length >= 16 ? next.substring(0, 16) : next)} থেকে।' : ''}\n\nএখনই নিউজ পাঠাতে চাইলে প্রিমিয়াম প্রতিনিধি হোন:';
+    for (final pl in plans) {
+      final monthly = pl['id'] == 'monthly';
+      opts.add({'label': '${taka(pl['fee'] as num)} — ${monthly ? 'মাসিক' : 'এককালীন (আর কখনো বিল নেই)'}', 'plan': pl});
+    }
+  }
+
+  final chosen = await showModalBottomSheet<Map<String, dynamic>>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (ctx) => Container(
+      decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(30))),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(colors: [c, Color.lerp(c, Colors.black, 0.25)!], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+              ),
+              child: Column(children: [
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(color: Colors.white.withAlpha(36), shape: BoxShape.circle),
+                  child: Icon(ic, color: Colors.white, size: 40),
+                ),
+                const SizedBox(height: 12),
+                Text(title, style: const TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w800)),
+                if (amount.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(amount, style: const TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.w900)),
+                ],
+              ]),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22, 18, 22, 6),
+              child: Text(text, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, height: 1.5, color: Color(0xFF2A2F45))),
+            ),
+            for (final o in opts)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(22, 8, 22, 0),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 54,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(backgroundColor: _bkash, shape: const StadiumBorder()),
+                    onPressed: () => Navigator.of(ctx).pop(Map<String, dynamic>.from(o['plan'] as Map)),
+                    icon: const Icon(Icons.payments_rounded),
+                    label: Text('${o['label']}', style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
+                  ),
+                ),
+              ),
+            if (opts.isEmpty)
+              const Padding(padding: EdgeInsets.fromLTRB(22, 8, 22, 0), child: Text('এই মুহূর্তে পেমেন্টের তথ্য পাওয়া যাচ্ছে না। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।', textAlign: TextAlign.center)),
+            TextButton(onPressed: () => Navigator.of(ctx).pop(null), child: const Text('এখন নয়')),
+            const SizedBox(height: 6),
+          ]),
+        ),
+      ),
+    ),
+  );
+  if (chosen == null) return;
+
+  // সরাসরি বিকাশের পেমেন্ট বক্স (প্রতিনিধির নাম ও ডাটাবেজ নাম্বার আগে থেকেই জানা)
+  final payCtx = nav.context;
+  if (!payCtx.mounted) return;
+  final res = await showModalBottomSheet<Map<String, dynamic>>(
+    context: payCtx,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) => BkashPaySheet(cfg: cfg, plan: chosen, name: '${rep['name'] ?? ''}', phone: '', code: '${rep['code'] ?? ''}'),
+  );
+  if (res != null && payCtx.mounted) {
+    await nav.push(MaterialPageRoute(builder: (_) => PremiumStatusScreen(openInvoice: res)));
   }
 }

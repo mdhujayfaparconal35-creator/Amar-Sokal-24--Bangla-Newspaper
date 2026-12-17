@@ -348,7 +348,19 @@ class _RepHomeState extends State<RepHome> {
     }
   }
 
+  bool _blockedNow() {
+    final pr = _me?['premium'];
+    return pr is Map && pr['on'] == true && pr['can_send'] == false;
+  }
+
   Future<void> _newNews() async {
+    // নিউজ পাঠানো বন্ধ থাকলে (বকেয়া / মাসিক বিল / ফ্রি সীমা) ফর্মের বদলে আগে পরিশোধের বক্স আসে
+    final pr = _me?['premium'];
+    if (pr is Map && pr['on'] == true && pr['can_send'] == false) {
+      await showNewsBlockedSheet(context, _me!);
+      if (mounted) _load();
+      return;
+    }
     final limits = _me?['limits'] is Map ? Map<String, dynamic>.from(_me!['limits'] as Map) : <String, dynamic>{};
     final sent = await Navigator.of(context).push<bool>(MaterialPageRoute(
       builder: (_) => RepSubmitScreen(minChars: ri(limits['min_chars']) == 0 ? 200 : ri(limits['min_chars']), auto: limits['auto'] == true),
@@ -453,7 +465,7 @@ class _RepHomeState extends State<RepHome> {
                 FilledButton.icon(
                   style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(58), backgroundColor: const Color(0xFFFFB300), foregroundColor: const Color(0xFF2B1B00), elevation: 3, shadowColor: const Color(0xFFFFB300)),
                   onPressed: _newNews,
-                  icon: const Icon(Icons.edit_note_rounded, size: 28),
+                  icon: Icon(_blockedNow() ? Icons.lock_outline_rounded : Icons.edit_note_rounded, size: 28),
                   label: const Text('নতুন নিউজ পাঠান', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
                 ),
                 const SizedBox(height: 22),
@@ -594,7 +606,7 @@ class _RepHomeState extends State<RepHome> {
       presetPlan = 'monthly';
     } else {
       c = const Color(0xFF1B3FA8);
-      title = 'ফ্রি প্ল্যান';
+      title = 'ফ্রি প্ল্যান (প্রিমিয়াম নন)';
       if (pr['free_limit'] == true) {
         final next = '${pr['next_at'] ?? ''}';
         text = '${bn(pr['free_days'] ?? 2)} দিনে ${bn(pr['free_per'] ?? 1)}টি নিউজ পাঠানো যায়। ${pr['can_send'] == true ? 'এখন নিউজ পাঠাতে পারবেন।' : 'পরের নিউজ পাঠাতে পারবেন ${bn(next.length >= 16 ? next.substring(0, 16) : next)} থেকে।'}';
