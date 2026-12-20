@@ -17,6 +17,7 @@ import 'rewards/reward_screens.dart';
 import 'util.dart';
 import 'lang.dart';
 import 'widgets.dart';
+import 'games/games_screen.dart';
 import 'premium/premium_api.dart';
 import 'premium/premium_screens.dart';
 import 'screens/about_screen.dart';
@@ -340,6 +341,11 @@ class AppDrawer extends StatelessWidget {
         _quick(context, Icons.shopping_bag_outlined, 'ই-কমার্স', () {
           Navigator.of(context).pop();
           openLink(AppConfig.shopUrl);
+        }),
+        _quick(context, Icons.sports_esports_rounded, 'গেম', () {
+          final nav = Navigator.of(context);
+          nav.pop();
+          nav.push(MaterialPageRoute(builder: (_) => const GamesScreen()));
         }),
         ValueListenableBuilder<bool>(
           valueListenable: RepApi.loggedIn,

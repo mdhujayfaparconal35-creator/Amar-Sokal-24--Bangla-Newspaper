@@ -1,7 +1,7 @@
 name: amarsokal24_app
 description: Amar Sokal 24 — News • ePaper • Video • Rewards
 publish_to: 'none'
-version: 1.17.5+42
+version: 1.18.0+43
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -46,6 +46,7 @@ flutter:
   assets:
     - assets/logo.png
     - assets/partners/
+    - assets/games/
   fonts:
     - family: Kalpurush
       fonts:
