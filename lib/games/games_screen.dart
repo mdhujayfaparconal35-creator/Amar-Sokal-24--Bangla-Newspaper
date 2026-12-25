@@ -103,6 +103,46 @@ class _GamesScreenState extends State<GamesScreen> {
             ]),
           ),
         ),
+        const SizedBox(height: 16),
+        GestureDetector(
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SmashGameScreen())),
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [Color(0xFF7A1010), Color(0xFFD32F2F), Color(0xFF0B1F5C)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: [BoxShadow(color: Colors.black.withAlpha(50), blurRadius: 16, offset: const Offset(0, 8))],
+            ),
+            padding: const EdgeInsets.all(18),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Container(
+                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2.5)),
+                  child: ClipOval(child: Image.asset('assets/logo.png', width: 58, height: 58)),
+                ),
+                const SizedBox(width: 14),
+                const Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('AS24 SHOOTING WAR', style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900)),
+                    SizedBox(height: 2),
+                    Text('3D থার্ড পারসন শুটিং • ২০টি মিশন', style: TextStyle(color: Color(0xFFFFD9D6), fontSize: 12.5)),
+                  ]),
+                ),
+              ]),
+              const SizedBox(height: 12),
+              const Text('শহর, গ্রাম আর জঙ্গলে শত্রুর মোকাবিলা করুন। পিস্তল, রাইফেল, শটগান, স্নাইপার ও মেশিনগান হাতে ২০টি মিশন জিতুন।', style: TextStyle(color: Colors.white, height: 1.45, fontSize: 15)),
+              const SizedBox(height: 14),
+              Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: _red, shape: const StadiumBorder(), padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12)),
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SmashGameScreen())),
+                  icon: const Icon(Icons.play_arrow_rounded, size: 26),
+                  label: const Text('খেলুন', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                ),
+              ),
+            ]),
+          ),
+        ),
         const SizedBox(height: 18),
         Center(child: Text('আরও গেম শিগগিরই আসছে', style: TextStyle(color: Colors.grey.shade600))),
       ]),
@@ -163,6 +203,77 @@ class _BubbleGameScreenState extends State<BubbleGameScreen> {
         title: const Text('AS24 Bubble Shooter', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: _c == null ? const Center(child: CircularProgressIndicator(color: Colors.white)) : SafeArea(top: false, child: WebViewWidget(controller: _c!)),
+    );
+  }
+}
+
+
+/// AS24 SHOOTING WAR: ল্যান্ডস্কেপে পুরো পর্দায় চলে; অগ্রগতি ফোনে জমা থাকে।
+class SmashGameScreen extends StatefulWidget {
+  const SmashGameScreen({super.key});
+
+  @override
+  State<SmashGameScreen> createState() => _SmashGameScreenState();
+}
+
+class _SmashGameScreenState extends State<SmashGameScreen> {
+  WebViewController? _c;
+  static const _base = 'https://amarsokal24.com/game/';
+
+  @override
+  void initState() {
+    super.initState();
+    SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    _init();
+  }
+
+  Future<void> _init() async {
+    final html = await rootBundle.loadString('assets/games/as24_smash.html');
+    final c = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setBackgroundColor(const Color(0xFF040A28))
+      ..addJavaScriptChannel('AS24Game', onMessageReceived: (m) async {
+        try {
+          final j = jsonDecode(m.message) as Map;
+          if (j['type'] == 'smash') {
+            final sp = await SharedPreferences.getInstance();
+            await sp.setString('game_smash_save', '${j['data']}');
+          }
+        } catch (_) {}
+      })
+      ..setNavigationDelegate(NavigationDelegate(
+        onPageFinished: (_) async {
+          final sp = await SharedPreferences.getInstance();
+          final saved = sp.getString('game_smash_save');
+          if (saved != null && saved.isNotEmpty) {
+            try {
+              await _c?.runJavaScript('window.__as24Restore && window.__as24Restore(${jsonEncode(saved)});');
+            } catch (_) {}
+          }
+        },
+        onNavigationRequest: (r) {
+          final u = r.url;
+          if (u.startsWith(_base) || u.startsWith('about:') || u.startsWith('data:')) return NavigationDecision.navigate;
+          return NavigationDecision.prevent;
+        },
+      ))
+      ..loadHtmlString(html, baseUrl: _base);
+    if (mounted) setState(() => _c = c);
+  }
+
+  @override
+  void dispose() {
+    SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF040A28),
+      body: _c == null ? const Center(child: CircularProgressIndicator(color: Colors.white)) : WebViewWidget(controller: _c!),
     );
   }
 }
